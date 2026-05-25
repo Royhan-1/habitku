@@ -1,65 +1,155 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import { BottomNavigation } from '@/components/BottomNavigation';
+import { ProfileHeader } from '@/components/ProfileHeader';
+import { QuestList } from '@/components/QuestList';
+import { ShopView } from '@/components/ShopView';
+import { InventoryGrid } from '@/components/InventoryGrid';
+import { useRPG } from '@/context/RPGContext';
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+  const [session, setSession] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'shop' | 'profile'>('dashboard');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const { loading, simulateDailyReset } = useRPG();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ 
+        email, 
+        password,
+        options: { data: { username } }
+      });
+      if (error) setAuthError(error.message);
+      else alert('Signup successful! You can now log in.');
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setAuthError(error.message);
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  if (!session) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-sm mx-auto">
+        <h1 className="text-3xl font-bold mb-2 text-foreground">Habitku</h1>
+        <p className="text-muted text-sm mb-8 text-center">Your minimalist RPG habit tracker.</p>
+        
+        <form onSubmit={handleAuth} className="w-full space-y-4">
+          {isSignUp && (
+            <input 
+              type="text" 
+              placeholder="Username" 
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full bg-panel border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
+              required
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          )}
+          <input 
+            type="email" 
+            placeholder="Email" 
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full bg-panel border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
+            required
+          />
+          <input 
+            type="password" 
+            placeholder="Password" 
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full bg-panel border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
+            required
+          />
+          {authError && <p className="text-error text-xs font-medium">{authError}</p>}
+          <button type="submit" className="w-full bg-accent text-white font-bold py-3 rounded-xl hover:bg-accent-light transition-colors">
+            {isSignUp ? 'Create Account' : 'Enter Game'}
+          </button>
+        </form>
+        <button 
+          onClick={() => setIsSignUp(!isSignUp)}
+          className="mt-6 text-sm font-medium text-muted hover:text-accent transition-colors"
+        >
+          {isSignUp ? 'Already have an account? Log in' : "Don't have an account? Sign up"}
+        </button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <div className="flex-1 flex items-center justify-center text-muted font-bold animate-pulse">Loading Hero Data...</div>;
+  }
+
+  return (
+    <div className="flex-1 flex flex-col relative bg-background w-full h-full">
+      <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+        {activeTab === 'dashboard' && (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="flex justify-between items-center mb-6">
+              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+              <button 
+                onClick={simulateDailyReset}
+                className="text-[10px] font-bold uppercase tracking-wider bg-warning/10 text-warning px-3 py-1.5 rounded-lg border border-warning/20 hover:bg-warning hover:text-white transition-colors"
+              >
+                Simulate Day
+              </button>
+            </div>
+            <ProfileHeader />
+            <QuestList />
+          </div>
+        )}
+        
+        {activeTab === 'shop' && (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <ShopView />
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 pb-24 space-y-6">
+            <h1 className="text-2xl font-bold text-foreground mb-6">Profile</h1>
+            <ProfileHeader />
+            <InventoryGrid />
+            <div className="pt-6 border-t border-border mt-8">
+              <button 
+                onClick={handleLogout}
+                className="w-full py-3 rounded-xl border-2 border-error/20 text-error font-bold text-sm uppercase tracking-wider hover:bg-error/10 transition-colors"
+              >
+                Log Out
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <BottomNavigation activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }
