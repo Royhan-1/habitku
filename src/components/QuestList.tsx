@@ -6,7 +6,7 @@ import { QuestItem } from './QuestItem';
 import { supabase } from '@/lib/supabaseClient';
 
 export const QuestList: React.FC = () => {
-  const { habits, profile } = useRPG();
+  const { habits, addHabit } = useRPG();
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDifficulty, setNewDifficulty] = useState<'easy'|'medium'|'hard'>('easy');
@@ -16,16 +16,12 @@ export const QuestList: React.FC = () => {
 
   const handleAddQuest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !profile) return;
+    if (!newTitle.trim()) return;
 
-    await supabase.from('habits').insert([
-      { user_id: profile.id, title: newTitle.trim(), difficulty: newDifficulty }
-    ]);
+    await addHabit(newTitle.trim(), newDifficulty);
     
     setNewTitle('');
     setIsAdding(false);
-    // Ideally RPGContext should have an addHabit method or refreshData, but supabase realtime or a page refresh will fetch it.
-    window.location.reload();
   };
 
   return (

@@ -1,22 +1,22 @@
 'use client';
 
 import React from 'react';
-import { useRPG } from '../context/RPGContext';
-import { Coins, Heart, Star, Sparkles } from 'lucide-react';
+import { useRPG, ShopItem } from '../context/RPGContext';
+import { Coins, Heart, Star, Sparkles, HelpCircle } from 'lucide-react';
 
-const SHOP_ITEMS = [
-  { id: 'health_potion', name: 'Health Potion', cost: 50, desc: 'Restores 30 HP', icon: Heart, color: 'text-error bg-error/10 border-error/30' },
-  { id: 'exp_scroll', name: 'EXP Scroll', cost: 100, desc: 'Grants 150 EXP', icon: Star, color: 'text-accent bg-accent/10 border-accent/30' },
-  { id: 'lucky_gem', name: 'Lucky Gem', cost: 500, desc: 'Cosmetic item', icon: Sparkles, color: 'text-warning bg-warning/10 border-warning/30' },
-];
+const typeConfig: Record<string, any> = {
+  potion: { icon: Heart, color: 'text-error bg-error/10 border-error/30' },
+  scroll: { icon: Star, color: 'text-accent bg-accent/10 border-accent/30' },
+  gear: { icon: Sparkles, color: 'text-warning bg-warning/10 border-warning/30' }
+};
 
 export const ShopView: React.FC = () => {
-  const { profile, buyItem } = useRPG();
+  const { profile, shopItems, buyItem } = useRPG();
 
   const handleBuy = async (itemId: string, cost: number) => {
     const success = await buyItem(itemId, cost);
     if (!success) {
-      alert("Not enough gold!");
+      alert("Purchase failed! Not enough gold or item unavailable.");
     }
   };
 
@@ -30,18 +30,25 @@ export const ShopView: React.FC = () => {
         </div>
       </div>
 
+      {shopItems.length === 0 && (
+        <div className="text-center py-8 text-muted border-2 border-dashed border-border rounded-xl">
+          <p className="text-sm font-medium">The shop is currently closed.</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4">
-        {SHOP_ITEMS.map(item => {
-          const Icon = item.icon;
+        {shopItems.map((item: ShopItem) => {
+          const config = typeConfig[item.type] || { icon: HelpCircle, color: 'text-muted bg-muted/10 border-muted/30' };
+          const Icon = config.icon;
           const canAfford = (profile?.gold || 0) >= item.cost;
           
           return (
             <div key={item.id} className="bg-panel p-4 rounded-2xl border border-border flex flex-col items-center text-center shadow-sm hover:border-accent/30 transition-colors">
-              <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-3 border ${item.color}`}>
+              <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-3 border ${config.color}`}>
                 <Icon size={24} strokeWidth={1.5} />
               </div>
               <h3 className="font-bold text-sm text-foreground mb-1">{item.name}</h3>
-              <p className="text-[10px] text-muted mb-4 font-medium uppercase tracking-wide">{item.desc}</p>
+              <p className="text-[10px] text-muted mb-4 font-medium uppercase tracking-wide">{item.description}</p>
               
               <button 
                 onClick={() => handleBuy(item.id, item.cost)}

@@ -7,11 +7,12 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { QuestList } from '@/components/QuestList';
 import { ShopView } from '@/components/ShopView';
 import { InventoryGrid } from '@/components/InventoryGrid';
+import { Leaderboard } from '@/components/Leaderboard';
 import { useRPG } from '@/context/RPGContext';
 
 export default function Home() {
   const [session, setSession] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'shop' | 'profile'>('dashboard');
+  const [currentView, setCurrentView] = useState<'quests' | 'shop' | 'profile' | 'leaderboard'>('quests');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -108,48 +109,57 @@ export default function Home() {
   }
 
   return (
-    <div className="flex-1 flex flex-col relative bg-background w-full h-full">
-      <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
-        {activeTab === 'dashboard' && (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <div className="flex justify-between items-center mb-6">
-              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-              <button 
-                onClick={simulateDailyReset}
-                className="text-[10px] font-bold uppercase tracking-wider bg-warning/10 text-warning px-3 py-1.5 rounded-lg border border-warning/20 hover:bg-warning hover:text-white transition-colors"
-              >
-                Simulate Day
-              </button>
+    <div className="flex-1 flex flex-col md:flex-row relative bg-background w-full h-full">
+      <BottomNavigation currentView={currentView} onChangeView={setCurrentView} />
+      
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 custom-scrollbar flex justify-center">
+        <div className="w-full max-w-4xl pb-24 md:pb-12">
+          {currentView === 'quests' && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <div className="flex justify-between items-center mb-6">
+                <h1 className="text-2xl font-bold text-foreground hidden md:block">Dashboard</h1>
+                <h1 className="text-2xl font-bold text-foreground md:hidden">Habitku</h1>
+                <button 
+                  onClick={simulateDailyReset}
+                  className="text-[10px] font-bold uppercase tracking-wider bg-warning/10 text-warning px-3 py-1.5 rounded-lg border border-warning/20 hover:bg-warning hover:text-white transition-colors"
+                >
+                  Simulate Day
+                </button>
+              </div>
+              <ProfileHeader />
+              <QuestList />
             </div>
-            <ProfileHeader />
-            <QuestList />
-          </div>
-        )}
-        
-        {activeTab === 'shop' && (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <ShopView />
-          </div>
-        )}
+          )}
+          
+          {currentView === 'shop' && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <ShopView />
+            </div>
+          )}
 
-        {activeTab === 'profile' && (
-          <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 pb-24 space-y-6">
-            <h1 className="text-2xl font-bold text-foreground mb-6">Profile</h1>
-            <ProfileHeader />
-            <InventoryGrid />
-            <div className="pt-6 border-t border-border mt-8">
-              <button 
-                onClick={handleLogout}
-                className="w-full py-3 rounded-xl border-2 border-error/20 text-error font-bold text-sm uppercase tracking-wider hover:bg-error/10 transition-colors"
-              >
-                Log Out
-              </button>
+          {currentView === 'leaderboard' && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <Leaderboard />
             </div>
-          </div>
-        )}
+          )}
+
+          {currentView === 'profile' && (
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
+              <h1 className="text-2xl font-bold text-foreground mb-6">Profile</h1>
+              <ProfileHeader />
+              <InventoryGrid />
+              <div className="pt-6 border-t border-border mt-8">
+                <button 
+                  onClick={handleLogout}
+                  className="w-full py-3 rounded-xl border-2 border-error/20 text-error font-bold text-sm uppercase tracking-wider hover:bg-error/10 transition-colors"
+                >
+                  Log Out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-
-      <BottomNavigation activeTab={activeTab} setActiveTab={setActiveTab} />
     </div>
   );
 }
